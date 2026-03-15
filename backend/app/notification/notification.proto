@@ -1,0 +1,60 @@
+syntax = "proto3";
+package notification.v1;
+option go_package = "rentflow/backend/pkg/gen/notification";
+
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+service NotificationService {
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
+    option (google.api.http) = {
+      get: "/api/notifications"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "List notifications for the current user"
+      tags: ["Notifications"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse) {
+    option (google.api.http) = {
+      patch: "/api/notifications/{id}/read"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Mark a notification as read"
+      tags: ["Notifications"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+}
+
+message Notification {
+  string id         = 1;
+  string user_id    = 2;
+  string title      = 3;
+  string body       = 4;
+  // payment_due | payment_overdue | lease_update | system
+  string type       = 5;
+  bool   is_read    = 6;
+  string created_at = 7;
+}
+
+message ListNotificationsRequest {
+  // optional: filter by read status; omit to get all
+  optional bool is_read = 1;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+  int32 unread_count = 2;
+}
+
+message MarkAsReadRequest {
+  string id = 1;
+}
+
+message MarkAsReadResponse {
+  Notification notification = 1;
+}

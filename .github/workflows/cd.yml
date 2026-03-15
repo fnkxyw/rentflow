@@ -1,0 +1,92 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_BACKEND: ghcr.io/${{ github.repository }}/backend
+
+jobs:
+  build:
+    name: Build & push image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_tag: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_BACKEND }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  migrate:
+    name: Run migrations
+    runs-on: ubuntu-latest
+    needs: build
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache: false
+
+      - name: Install goose
+        run: go install github.com/pressly/goose/v3/cmd/goose@latest
+
+      - name: Run migrations
+        run: goose -dir backend/migrations postgres "${{ secrets.DATABASE_URL }}" up
+
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: migrate
+    environment: production
+    steps:
+      # ── VPS via SSH ─────────────────────────────────────────────────────────
+      # - uses: appleboy/ssh-action@v1
+      #   with:
+      #     host:     ${{ secrets.SSH_HOST }}
+      #     username: ${{ secrets.SSH_USER }}
+      #     key:      ${{ secrets.SSH_KEY }}
+      #     script: |
+      #       echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      #       docker pull ${{ env.IMAGE_BACKEND }}:latest
+      #       docker compose -f /opt/rentflow/docker-compose.yml up -d backend
+      #
+      # ── Kubernetes ──────────────────────────────────────────────────────────
+      # - uses: azure/k8s-set-context@v3
+      #   ...
+      # - run: kubectl set image deployment/backend backend=${{ env.IMAGE_BACKEND }}:${{ needs.build.outputs.image_tag }}
+      #
+      # ────────────────────────────────────────────────────────────────────────
+      - name: Configure deploy
+        run: echo "Uncomment the deploy step for your target (VPS / k8s / etc.)"

@@ -1,0 +1,70 @@
+syntax = "proto3";
+package payment.v1;
+option go_package = "rentflow/backend/pkg/gen/payment";
+
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+service PaymentService {
+  rpc ListPayments(ListPaymentsRequest) returns (ListPaymentsResponse) {
+    option (google.api.http) = {
+      get: "/api/payments"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "List payments with optional filters"
+      tags: ["Payments"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc UpdatePaymentStatus(UpdatePaymentStatusRequest) returns (UpdatePaymentStatusResponse) {
+    option (google.api.http) = {
+      patch: "/api/payments/{id}/status"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Mark payment as paid or update status"
+      tags: ["Payments"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+}
+
+message Payment {
+  string id          = 1;
+  string lease_id    = 2;
+  // decimal as string
+  string amount      = 3;
+  // rent | utility
+  string type        = 4;
+  // pending | paid | overdue
+  string status      = 5;
+  // ISO 8601 date
+  string due_date    = 6;
+  string paid_at     = 7;
+  string provider_id = 8;
+  string created_at  = 9;
+}
+
+message ListPaymentsRequest {
+  // optional filter by lease
+  string lease_id = 1;
+  // optional filter: pending | paid | overdue
+  string status   = 2;
+}
+
+message ListPaymentsResponse {
+  repeated Payment payments = 1;
+}
+
+message UpdatePaymentStatusRequest {
+  string id          = 1;
+  // paid | overdue
+  string status      = 2;
+  // optional external payment reference
+  string provider_id = 3;
+}
+
+message UpdatePaymentStatusResponse {
+  Payment payment = 1;
+}

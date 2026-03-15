@@ -1,0 +1,110 @@
+syntax = "proto3";
+package lease.v1;
+option go_package = "rentflow/backend/pkg/gen/lease";
+
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+service LeaseService {
+  rpc CreateLease(CreateLeaseRequest) returns (CreateLeaseResponse) {
+    option (google.api.http) = {
+      post: "/api/leases"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Create a lease (landlord only)"
+      tags: ["Leases"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc GetLease(GetLeaseRequest) returns (GetLeaseResponse) {
+    option (google.api.http) = {
+      get: "/api/leases/{id}"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Get lease by ID"
+      tags: ["Leases"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc ListLeases(ListLeasesRequest) returns (ListLeasesResponse) {
+    option (google.api.http) = {
+      get: "/api/leases"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "List leases (landlord sees all own, tenant sees own)"
+      tags: ["Leases"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc UpdateLeaseStatus(UpdateLeaseStatusRequest) returns (UpdateLeaseStatusResponse) {
+    option (google.api.http) = {
+      patch: "/api/leases/{id}/status"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Update lease status (e.g. end a lease)"
+      tags: ["Leases"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+}
+
+message Lease {
+  string id           = 1;
+  string property_id  = 2;
+  string tenant_id    = 3;
+  // decimal as string to preserve precision
+  string rent_amount  = 4;
+  int32  payment_day  = 5;
+  // ISO 8601 date: YYYY-MM-DD
+  string start_date   = 6;
+  string end_date     = 7;
+  // active | ended
+  string status       = 8;
+  string created_at   = 9;
+}
+
+message CreateLeaseRequest {
+  string property_id   = 1;
+  // tenant looked up by email
+  string tenant_email  = 2;
+  string rent_amount   = 3;
+  // day of month: 1-28
+  int32  payment_day   = 4;
+  string start_date    = 5;
+}
+
+message CreateLeaseResponse {
+  Lease lease = 1;
+}
+
+message GetLeaseRequest {
+  string id = 1;
+}
+
+message GetLeaseResponse {
+  Lease lease = 1;
+}
+
+message ListLeasesRequest {
+  // optional filter by property
+  string property_id = 1;
+}
+
+message ListLeasesResponse {
+  repeated Lease leases = 1;
+}
+
+message UpdateLeaseStatusRequest {
+  string id     = 1;
+  // active | ended
+  string status = 2;
+}
+
+message UpdateLeaseStatusResponse {
+  Lease lease = 1;
+}

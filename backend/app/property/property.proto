@@ -1,0 +1,130 @@
+syntax = "proto3";
+package property.v1;
+option go_package = "rentflow/backend/pkg/gen/property";
+
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+service PropertyService {
+  rpc CreateProperty(CreatePropertyRequest) returns (CreatePropertyResponse) {
+    option (google.api.http) = {
+      post: "/api/properties"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Create a new property"
+      tags: ["Properties"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc GetProperty(GetPropertyRequest) returns (GetPropertyResponse) {
+    option (google.api.http) = {
+      get: "/api/properties/{id}"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Get property by ID"
+      tags: ["Properties"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc ListProperties(ListPropertiesRequest) returns (ListPropertiesResponse) {
+    option (google.api.http) = {
+      get: "/api/properties"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "List properties for the authenticated landlord"
+      tags: ["Properties"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc UpdateProperty(UpdatePropertyRequest) returns (UpdatePropertyResponse) {
+    option (google.api.http) = {
+      put: "/api/properties/{id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Update property details"
+      tags: ["Properties"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc DeleteProperty(DeletePropertyRequest) returns (DeletePropertyResponse) {
+    option (google.api.http) = {
+      delete: "/api/properties/{id}"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Soft-delete a property (sets status to inactive)"
+      tags: ["Properties"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+}
+
+message Property {
+  string id           = 1;
+  string landlord_id  = 2;
+  string title        = 3;
+  string address      = 4;
+  double area         = 5;
+  int32  rooms        = 6;
+  int32  floor        = 7;
+  int32  total_floors = 8;
+  string description  = 9;
+  // active | inactive
+  string status       = 10;
+  string created_at   = 11;
+}
+
+message CreatePropertyRequest {
+  string title        = 1;
+  string address      = 2;
+  double area         = 3;
+  int32  rooms        = 4;
+  int32  floor        = 5;
+  int32  total_floors = 6;
+  string description  = 7;
+}
+
+message CreatePropertyResponse {
+  Property property = 1;
+}
+
+message GetPropertyRequest {
+  string id = 1;
+}
+
+message GetPropertyResponse {
+  Property property = 1;
+}
+
+message ListPropertiesRequest {}
+
+message ListPropertiesResponse {
+  repeated Property properties = 1;
+}
+
+message UpdatePropertyRequest {
+  string id           = 1;
+  string title        = 2;
+  string address      = 3;
+  double area         = 4;
+  int32  rooms        = 5;
+  int32  floor        = 6;
+  int32  total_floors = 7;
+  string description  = 8;
+  string status       = 9;
+}
+
+message UpdatePropertyResponse {
+  Property property = 1;
+}
+
+message DeletePropertyRequest {
+  string id = 1;
+}
+
+message DeletePropertyResponse {}

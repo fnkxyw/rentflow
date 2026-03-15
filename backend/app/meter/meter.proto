@@ -1,0 +1,65 @@
+syntax = "proto3";
+package meter.v1;
+option go_package = "rentflow/backend/pkg/gen/meter";
+
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+service MeterService {
+  rpc SubmitReading(SubmitReadingRequest) returns (SubmitReadingResponse) {
+    option (google.api.http) = {
+      post: "/api/meter-readings"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Submit a meter reading (tenant only)"
+      tags: ["Meter"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+
+  rpc ListReadings(ListReadingsRequest) returns (ListReadingsResponse) {
+    option (google.api.http) = {
+      get: "/api/meter-readings"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "List meter readings for a lease"
+      tags: ["Meter"]
+      security: { security_requirement: { key: "Bearer" value: {} } }
+    };
+  }
+}
+
+message MeterReading {
+  string id           = 1;
+  string lease_id     = 2;
+  // electricity | gas | water | heating
+  string type         = 3;
+  double value        = 4;
+  // ISO 8601 date, first day of the billed month
+  string period       = 5;
+  string submitted_by = 6;
+  string created_at   = 7;
+}
+
+message SubmitReadingRequest {
+  string lease_id = 1;
+  string type     = 2;
+  double value    = 3;
+  // YYYY-MM-DD
+  string period   = 4;
+}
+
+message SubmitReadingResponse {
+  MeterReading reading = 1;
+}
+
+message ListReadingsRequest {
+  string lease_id = 1;
+  // optional filter by type
+  string type     = 2;
+}
+
+message ListReadingsResponse {
+  repeated MeterReading readings = 1;
+}

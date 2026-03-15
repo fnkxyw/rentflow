@@ -1,0 +1,25 @@
+version: v2
+plugins:
+  - local: protoc-gen-go
+    out: pkg/gen
+    opt:
+      - paths=source_relative
+
+  - local: protoc-gen-go-grpc
+    out: pkg/gen
+    opt:
+      - paths=source_relative
+
+  - local: protoc-gen-grpc-gateway
+    out: pkg/gen
+    opt:
+      - paths=source_relative
+      - generate_unbound_methods=true
+
+  - local: protoc-gen-openapiv2
+    out: docs/swagger
+    strategy: all
+    opt:
+      - generate_unbound_methods=true
+      - allow_merge=true
+      - merge_file_name=rentflow
